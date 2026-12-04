@@ -1,9 +1,9 @@
 {
-  "name": "ทอยเต๋า + Discord",
+  "name": "Dice to Discord",
   "version": "1.0.1",
   "manifest_version": 1,
   "author": "GMDMSTKP'VT",
-  "description": "ทอยเต๋า D&D ใน Owlbear Rodeo ผลขึ้นให้ทุกคนในห้องเห็น และส่งเข้า Discord ผ่าน Webhook ได้",
+  "description": "ทอยเต๋า D&D ใน Owlbear Rodeo และส่งเข้า Discord ผ่าน Webhook ได้",
   "icon": "/Owlbear-Dice-Thai/icon.svg",
   "background_url": "/Owlbear-Dice-Thai/background.html",
   "action": {
