@@ -1,15 +1,15 @@
 {
   "name": "ทอยเต๋า + Discord",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "manifest_version": 1,
   "author": "GMDMSTKP'VT",
   "description": "ทอยเต๋า D&D ใน Owlbear Rodeo ผลขึ้นให้ทุกคนในห้องเห็น และส่งเข้า Discord ผ่าน Webhook ได้",
-  "icon": "icon.svg",
-  "background_url": "background.html",
+  "icon": "/Owlbear-Dice-Thai/icon.svg",
+  "background_url": "/Owlbear-Dice-Thai/background.html",
   "action": {
     "title": "ทอยเต๋า",
-    "icon": "icon.svg",
-    "popover": "index.html",
+    "icon": "/Owlbear-Dice-Thai/icon.svg",
+    "popover": "/Owlbear-Dice-Thai/index.html",
     "width": 380,
     "height": 600
   }
