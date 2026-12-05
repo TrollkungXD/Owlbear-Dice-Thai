@@ -1,0 +1,152 @@
+From 604dd99fd3787c123b6feb83f5353b5101ebfdad Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 06:55:23 +0700
+Subject: [PATCH] GM-only room-wide log clear, bump 1.1.0
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01EBX8Y56j1jyU9GdaTArfRQ
+---
+ README.md     |  1 +
+ background.js | 15 +++++++++++++++
+ dice.js       |  1 +
+ index.html    |  2 +-
+ main.js       | 18 +++++++++++++-----
+ manifest.json |  2 +-
+ 6 files changed, 32 insertions(+), 7 deletions(-)
+
+diff --git a/README.md b/README.md
+index 1e44357..dce4248 100644
+--- a/README.md
++++ b/README.md
+@@ -9,6 +9,7 @@
+ - ทอยลับ: เห็นแค่ GM กับคนที่ทอย
+ - แจ้งคริติคอล 💥 (d20 ได้ 20) และพลาดหมดรูป 💀 (ได้ 1)
+ - ส่งผลเข้า Discord ด้วย Webhook
++- ล้างประวัติได้เฉพาะ GM โดยกดครั้งเดียวจะล้างของทุกคนในห้อง
+ 
+ ## วิธีติดตั้ง (โฮสต์ฟรีด้วย GitHub Pages)
+ 1. สร้าง repo ใหม่ใน GitHub เช่น `owlbear-thai-dice` แล้วอัปโหลดไฟล์ทั้งหมดในโฟลเดอร์นี้ขึ้นไป
+diff --git a/background.js b/background.js
+index 4ffc04b..fabc3d0 100644
+--- a/background.js
++++ b/background.js
+@@ -4,6 +4,7 @@
+ import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
+ import {
+   CH_ROLL,
++  CH_CLEAR,
+   LS_WEBHOOK,
+   LS_SEND_HIDDEN,
+   loadLog,
+@@ -18,6 +19,20 @@ OBR.onReady(async () => {
+   const myId = await OBR.player.getId();
+   OBR.player.onChange((p) => (role = p.role));
+ 
++  // GM สั่งล้างประวัติ → ล้างของทุกคนในห้อง (เช็กว่าคนส่งเป็น GM จริง)
++  OBR.broadcast.onMessage(CH_CLEAR, async (event) => {
++    let senderRole = null;
++    if (event.connectionId === (await OBR.player.getConnectionId())) {
++      senderRole = role;
++    } else {
++      const players = await OBR.party.getPlayers();
++      senderRole = players.find((p) => p.connectionId === event.connectionId)?.role ?? null;
++    }
++    if (senderRole !== "GM") return;
++    saveLog([]);
++    OBR.notification.show("🧹 GM ล้างประวัติการทอยแล้ว");
++  });
++
+   OBR.broadcast.onMessage(CH_ROLL, async (event) => {
+     const r = event.data;
+     if (!r || typeof r !== "object") return;
+diff --git a/dice.js b/dice.js
+index 57b2627..ec9ded2 100644
+--- a/dice.js
++++ b/dice.js
+@@ -1,6 +1,7 @@
+ // ตัวทอยเต๋า + ค่าคงที่ที่ใช้ร่วมกันระหว่าง popover และ background
+ export const NS = "com.gmvt.thai-dice";
+ export const CH_ROLL = `${NS}/roll`;
++export const CH_CLEAR = `${NS}/clear`;
+ export const LS_LOG = `${NS}/log`;
+ export const LS_WEBHOOK = `${NS}/webhook`;
+ export const LS_SEND_HIDDEN = `${NS}/send-hidden`;
+diff --git a/index.html b/index.html
+index d0f272f..f3a5ecd 100644
+--- a/index.html
++++ b/index.html
+@@ -52,7 +52,7 @@
+ 
+     <section class="log-head">
+       <h2>ผลการทอย</h2>
+-      <button id="clear" class="ghost">ล้าง</button>
++      <button id="clear" class="ghost" title="ล้างประวัติของทุกคนในห้อง" hidden>ล้างทั้งห้อง</button>
+     </section>
+     <ol id="log" class="log"></ol>
+ 
+diff --git a/main.js b/main.js
+index d112658..f9551b5 100644
+--- a/main.js
++++ b/main.js
+@@ -1,6 +1,7 @@
+ import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
+ import {
+   CH_ROLL,
++  CH_CLEAR,
+   LS_LOG,
+   LS_WEBHOOK,
+   LS_SEND_HIDDEN,
+@@ -84,8 +85,14 @@ function quickExpr(sides) {
+ }
+ 
+ // ---------- ตั้งค่า GM ----------
++function applyRole() {
++  const isGM = me.role === "GM";
++  $("gm-settings").hidden = !isGM;
++  $("clear").hidden = !isGM;
++}
++
+ function setupGM() {
+-  $("gm-settings").hidden = me.role !== "GM";
++  applyRole();
+   $("webhook").value = getSetting(LS_WEBHOOK);
+   $("send-hidden").checked = getSetting(LS_SEND_HIDDEN) === "1";
+ 
+@@ -130,9 +137,10 @@ $("expr-form").addEventListener("submit", (e) => {
+   e.preventDefault();
+   doRoll($("expr").value);
+ });
+-$("clear").addEventListener("click", () => {
+-  saveLog([]);
+-  renderLog();
++// ล้างประวัติ: เฉพาะ GM และล้างให้ทุกคนในห้อง
++$("clear").addEventListener("click", async () => {
++  if (me.role !== "GM" || !OBR.isAvailable) return;
++  await OBR.broadcast.sendMessage(CH_CLEAR, { time: Date.now() }, { destination: "ALL" });
+ });
+ window.addEventListener("storage", (e) => {
+   if (e.key === LS_LOG) renderLog();
+@@ -155,7 +163,7 @@ if (!OBR.isAvailable) {
+     OBR.theme.onChange((t) => (document.documentElement.dataset.mode = t.mode));
+     OBR.player.onChange((p) => {
+       me = { ...me, name: p.name || me.name, color: p.color, role: p.role };
+-      $("gm-settings").hidden = me.role !== "GM";
++      applyRole();
+     });
+     setupGM();
+   });
+diff --git a/manifest.json b/manifest.json
+index 35dc99a..9f8d365 100644
+--- a/manifest.json
++++ b/manifest.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "Dice to Discord",
+-  "version": "1.0.1",
++  "version": "1.1.0",
+   "manifest_version": 1,
+   "author": "GMDMSTKP'VT",
+   "description": "ทอยเต๋า D&D ใน Owlbear Rodeo และส่งเข้า Discord ผ่าน Webhook ได้",
+-- 
+2.43.0
+
