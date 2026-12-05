@@ -1,6 +1,6 @@
 {
   "name": "Dice to Discord",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "manifest_version": 1,
   "author": "GMDMSTKP'VT",
   "description": "ทอยเต๋า D&D ใน Owlbear Rodeo และส่งเข้า Discord ผ่าน Webhook ได้",

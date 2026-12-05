@@ -4,6 +4,7 @@
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
 import {
   CH_ROLL,
+  CH_CLEAR,
   LS_WEBHOOK,
   LS_SEND_HIDDEN,
   loadLog,
@@ -17,6 +18,20 @@ OBR.onReady(async () => {
   let role = await OBR.player.getRole();
   const myId = await OBR.player.getId();
   OBR.player.onChange((p) => (role = p.role));
+
+  // GM สั่งล้างประวัติ → ล้างของทุกคนในห้อง (เช็กว่าคนส่งเป็น GM จริง)
+  OBR.broadcast.onMessage(CH_CLEAR, async (event) => {
+    let senderRole = null;
+    if (event.connectionId === (await OBR.player.getConnectionId())) {
+      senderRole = role;
+    } else {
+      const players = await OBR.party.getPlayers();
+      senderRole = players.find((p) => p.connectionId === event.connectionId)?.role ?? null;
+    }
+    if (senderRole !== "GM") return;
+    saveLog([]);
+    OBR.notification.show("🧹 GM ล้างประวัติการทอยแล้ว");
+  });
 
   OBR.broadcast.onMessage(CH_ROLL, async (event) => {
     const r = event.data;

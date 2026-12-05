@@ -1,6 +1,7 @@
 // ตัวทอยเต๋า + ค่าคงที่ที่ใช้ร่วมกันระหว่าง popover และ background
 export const NS = "com.gmvt.thai-dice";
 export const CH_ROLL = `${NS}/roll`;
+export const CH_CLEAR = `${NS}/clear`;
 export const LS_LOG = `${NS}/log`;
 export const LS_WEBHOOK = `${NS}/webhook`;
 export const LS_SEND_HIDDEN = `${NS}/send-hidden`;

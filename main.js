@@ -1,6 +1,7 @@
 import OBR from "https://esm.sh/@owlbear-rodeo/sdk@3";
 import {
   CH_ROLL,
+  CH_CLEAR,
   LS_LOG,
   LS_WEBHOOK,
   LS_SEND_HIDDEN,
@@ -84,8 +85,14 @@ function quickExpr(sides) {
 }
 
 // ---------- ตั้งค่า GM ----------
+function applyRole() {
+  const isGM = me.role === "GM";
+  $("gm-settings").hidden = !isGM;
+  $("clear").hidden = !isGM;
+}
+
 function setupGM() {
-  $("gm-settings").hidden = me.role !== "GM";
+  applyRole();
   $("webhook").value = getSetting(LS_WEBHOOK);
   $("send-hidden").checked = getSetting(LS_SEND_HIDDEN) === "1";
 
@@ -130,9 +137,10 @@ $("expr-form").addEventListener("submit", (e) => {
   e.preventDefault();
   doRoll($("expr").value);
 });
-$("clear").addEventListener("click", () => {
-  saveLog([]);
-  renderLog();
+// ล้างประวัติ: เฉพาะ GM และล้างให้ทุกคนในห้อง
+$("clear").addEventListener("click", async () => {
+  if (me.role !== "GM" || !OBR.isAvailable) return;
+  await OBR.broadcast.sendMessage(CH_CLEAR, { time: Date.now() }, { destination: "ALL" });
 });
 window.addEventListener("storage", (e) => {
   if (e.key === LS_LOG) renderLog();
@@ -155,7 +163,7 @@ if (!OBR.isAvailable) {
     OBR.theme.onChange((t) => (document.documentElement.dataset.mode = t.mode));
     OBR.player.onChange((p) => {
       me = { ...me, name: p.name || me.name, color: p.color, role: p.role };
-      $("gm-settings").hidden = me.role !== "GM";
+      applyRole();
     });
     setupGM();
   });
